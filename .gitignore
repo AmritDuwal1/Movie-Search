@@ -1,0 +1,12 @@
+## Xcode
+## Keep user-specific state out of git.
+DerivedData/
+.DS_Store
+
+## Xcode user data (per-machine/per-user)
+**/xcuserdata/
+**/*.xcuserstate
+
+## Workspace data (auto-generated for .xcodeproj)
+**/*.xcworkspace/
+
