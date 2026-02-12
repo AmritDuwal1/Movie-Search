@@ -7,19 +7,45 @@
 
 import Foundation
 
+private struct TMDBErrorResponse: Decodable {
+    let statusCode: Int?
+    let statusMessage: String?
+    let success: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case statusCode = "status_code"
+        case statusMessage = "status_message"
+        case success
+    }
+}
+
 enum TMDBClientError: LocalizedError, Equatable {
     case missingCredentials
     case invalidResponse
-    case httpStatus(Int)
+    case httpStatus(Int, message: String?)
 
     var errorDescription: String? {
         switch self {
         case .missingCredentials:
-            return "Missing TMDB credentials. Add TMDB_BEARER_TOKEN or TMDB_API_KEY to the scheme environment variables."
+            return "Missing TMDB credentials. Add TMDB_BEARER_TOKEN or TMDB_API_KEY to the scheme environment variables, or set them in TMDB Settings."
         case .invalidResponse:
             return "Invalid server response."
-        case .httpStatus(let code):
-            return "Request failed (HTTP \(code))."
+        case .httpStatus(let code, let message):
+            let base: String
+            switch code {
+            case 401:
+                base = "Unauthorized (HTTP 401). Your TMDB token/key is missing or invalid."
+            case 429:
+                base = "Rate limited (HTTP 429). Please wait and try again."
+            case 500...599:
+                base = "TMDB server error (HTTP \(code)). Please try again."
+            default:
+                base = "Request failed (HTTP \(code))."
+            }
+            if let message, !message.isEmpty {
+                return "\(base)\n\(message)"
+            }
+            return base
         }
     }
 }
@@ -40,8 +66,8 @@ struct TMDBClient {
             URLQueryItem(name: "query", value: query),
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "include_adult", value: "false"),
-            URLQueryItem(name: "language", value: Locale.current.identifier.replacingOccurrences(of: "_", with: "-")),
-        ] + authQueryItemsIfNeeded()
+            languageQueryItem(),
+        ].compactMap { $0 } + authQueryItemsIfNeeded()
 
         var request = URLRequest(url: components.url!)
         applyAuthHeadersIfNeeded(&request)
@@ -51,12 +77,23 @@ struct TMDBClient {
     func movieDetails(movieId: Int) async throws -> TMDBMovieDetails {
         var components = URLComponents(url: TMDBConfig.apiBaseURL.appending(path: "movie/\(movieId)"), resolvingAgainstBaseURL: false)!
         components.queryItems = [
-            URLQueryItem(name: "language", value: Locale.current.identifier.replacingOccurrences(of: "_", with: "-")),
-        ] + authQueryItemsIfNeeded()
+            languageQueryItem(),
+        ].compactMap { $0 } + authQueryItemsIfNeeded()
 
         var request = URLRequest(url: components.url!)
         applyAuthHeadersIfNeeded(&request)
         return try await perform(request)
+    }
+
+    private func languageQueryItem() -> URLQueryItem? {
+        // TMDB expects BCP-47 like "en-US". Keep it conservative.
+        let identifier = Locale.current.identifier
+            .replacingOccurrences(of: "_", with: "-")
+            .components(separatedBy: "@").first ?? "en-US"
+
+        let parts = identifier.split(separator: "-")
+        guard let lang = parts.first, lang.count >= 2 else { return nil }
+        return URLQueryItem(name: "language", value: String(identifier))
     }
 
     private func authQueryItemsIfNeeded() -> [URLQueryItem] {
@@ -81,7 +118,8 @@ struct TMDBClient {
             throw TMDBClientError.invalidResponse
         }
         guard (200...299).contains(http.statusCode) else {
-            throw TMDBClientError.httpStatus(http.statusCode)
+            let tmdbMessage = (try? JSONDecoder().decode(TMDBErrorResponse.self, from: data))?.statusMessage
+            throw TMDBClientError.httpStatus(http.statusCode, message: tmdbMessage)
         }
         return try JSONDecoder().decode(T.self, from: data)
     }

@@ -48,6 +48,11 @@ final class MovieSearchViewModel: ObservableObject {
             return
         }
 
+        guard TMDBConfig.credentials() != nil else {
+            errorMessage = TMDBClientError.missingCredentials.localizedDescription
+            return
+        }
+
         isLoading = true
         errorMessage = nil
         usedOfflineCache = false
@@ -63,6 +68,10 @@ final class MovieSearchViewModel: ObservableObject {
             try cacheSearchPage(response, query: trimmed, modelContext: modelContext)
             try upsertRecentSearch(query: trimmed, modelContext: modelContext)
         } catch {
+            // Typing fast cancels in-flight searches. This is expected and should not surface to the user.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                return
+            }
             if await loadCachedSearchPage(query: trimmed, page: 1, modelContext: modelContext) {
                 usedOfflineCache = true
                 try? upsertRecentSearch(query: trimmed, modelContext: modelContext)
@@ -116,6 +125,9 @@ final class MovieSearchViewModel: ObservableObject {
             movies.append(contentsOf: response.results)
             try cacheSearchPage(response, query: trimmed, modelContext: modelContext)
         } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                return
+            }
             // Try cached page (offline mode)
             if await loadCachedSearchPage(query: trimmed, page: nextPage, modelContext: modelContext, append: true) {
                 usedOfflineCache = true

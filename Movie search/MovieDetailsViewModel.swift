@@ -29,6 +29,9 @@ final class MovieDetailsViewModel: ObservableObject {
             details = fetched
             try cacheDetails(fetched, modelContext: modelContext)
         } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                return
+            }
             if await loadCachedDetails(movieId: movieId, modelContext: modelContext) {
                 usedOfflineCache = true
             } else {

@@ -14,6 +14,7 @@ struct MovieSearchView: View {
     @StateObject private var viewModel = MovieSearchViewModel()
 
     @State private var showErrorAlert: Bool = false
+    @State private var showSettings: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -66,6 +67,12 @@ struct MovieSearchView: View {
             .overlay {
                 if viewModel.isLoading && viewModel.movies.isEmpty {
                     ProgressView("Searching…")
+                } else if TMDBConfig.credentials() == nil {
+                    ContentUnavailableView(
+                        "TMDB Credentials Needed",
+                        systemImage: "key.fill",
+                        description: Text("Open TMDB Settings to add a Bearer token or API key.")
+                    )
                 } else if !viewModel.isLoading && viewModel.movies.isEmpty && !viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ContentUnavailableView("No Results", systemImage: "film", description: Text("Try a different title."))
                 } else if viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -75,6 +82,16 @@ struct MovieSearchView: View {
             .navigationTitle("Movies")
             .navigationDestination(for: Int.self) { movieId in
                 MovieDetailsView(movieId: movieId)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("TMDB Settings")
+                }
             }
             .searchable(text: Binding(
                 get: { viewModel.query },
@@ -93,6 +110,9 @@ struct MovieSearchView: View {
                 if viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     await viewModel.loadMostRecentCachedSearch(modelContext: modelContext)
                 }
+            }
+            .sheet(isPresented: $showSettings) {
+                TMDBSettingsView()
             }
         }
     }

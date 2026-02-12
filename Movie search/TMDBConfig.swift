@@ -30,24 +30,58 @@ enum TMDBConfig {
     /// - `TMDB_API_KEY`: v3 API Key
     static func credentials() -> TMDBCredentials? {
         let env = ProcessInfo.processInfo.environment
-        let envBearer = env["TMDB_BEARER_TOKEN"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let envKey = env["TMDB_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let envBearer = normalizeSecret(env["TMDB_BEARER_TOKEN"])
+        let envKey = normalizeSecret(env["TMDB_API_KEY"])
 
-        let plistBearer = (Bundle.main.object(forInfoDictionaryKey: "TMDB_BEARER_TOKEN") as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let plistKey = (Bundle.main.object(forInfoDictionaryKey: "TMDB_API_KEY") as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let plistBearer = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_BEARER_TOKEN") as? String)
+        let plistKey = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_API_KEY") as? String)
 
-        let bearer = [envBearer, plistBearer].first { ($0?.isEmpty == false) } ?? nil
-        let key = [envKey, plistKey].first { ($0?.isEmpty == false) } ?? nil
+        let keychainBearer = normalizeSecret(TMDBCredentialStore.loadBearerToken())
+        let keychainKey = normalizeSecret(TMDBCredentialStore.loadAPIKey())
 
-        if let bearer {
+        // Priority: env vars (Xcode), then Info.plist, then Keychain (in-app settings).
+        let bearer = [envBearer, plistBearer, keychainBearer].first { ($0?.isEmpty == false) } ?? nil
+        let key = [envKey, plistKey, keychainKey].first { ($0?.isEmpty == false) } ?? nil
+
+        if let bearer, bearer.components(separatedBy: ".").count >= 3 {
             return .bearerToken(bearer)
         }
-        if let key {
+        if let key, isLikelyAPIKey(key) {
             return .apiKey(key)
         }
         return nil
+    }
+
+    /// Removes copy/paste whitespace/newlines anywhere, plus common hidden characters.
+    private static func normalizeSecret(_ raw: String?) -> String? {
+        guard var s = raw, !s.isEmpty else { return nil }
+
+        // Strip wrapping quotes if pasted from a shell export.
+        if (s.hasPrefix("\"") && s.hasSuffix("\"")) || (s.hasPrefix("'") && s.hasSuffix("'")) {
+            s = String(s.dropFirst().dropLast())
+        }
+
+        // Remove all whitespace/newlines anywhere (not just trimming).
+        s = s.components(separatedBy: .whitespacesAndNewlines).joined()
+
+        // Remove zero-width/BOM characters that sometimes sneak in.
+        let disallowedScalars: Set<UnicodeScalar> = [
+            "\u{200B}", // zero width space
+            "\u{200C}", // zero width non-joiner
+            "\u{200D}", // zero width joiner
+            "\u{FEFF}", // BOM
+        ]
+        s.unicodeScalars.removeAll(where: { disallowedScalars.contains($0) })
+
+        return s.isEmpty ? nil : s
+    }
+
+    private static func isLikelyAPIKey(_ s: String) -> Bool {
+        // TMDB v3 key is 32 hex chars.
+        guard s.count == 32 else { return false }
+        return s.unicodeScalars.allSatisfy { scalar in
+            ("0"..."9").contains(scalar) || ("a"..."f").contains(scalar) || ("A"..."F").contains(scalar)
+        }
     }
 }
 

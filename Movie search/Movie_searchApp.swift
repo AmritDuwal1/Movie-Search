@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import Foundation
 
 @main
 struct Movie_searchApp: App {
@@ -20,6 +21,15 @@ struct Movie_searchApp: App {
     }
 
     var sharedModelContainer: ModelContainer = {
+        // Avoid CoreData/SwiftData warnings on first launch by ensuring
+        // Application Support exists before the persistent store is created.
+        do {
+            let appSupport = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            try FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+        } catch {
+            // If this fails, SwiftData may still recover, but we'll avoid crashing here.
+        }
+
         let schema = Schema([
             RecentSearchQuery.self,
             CachedSearchPage.self,
