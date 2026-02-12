@@ -11,7 +11,7 @@ import SwiftData
 @main
 struct Movie_searchApp: App {
     init() {
-        // Helps keep posters available when offline (if previously loaded).
+        // keep posters available when offline (if previously loaded).
         URLCache.shared = URLCache(
             memoryCapacity: 50 * 1024 * 1024,
             diskCapacity: 250 * 1024 * 1024,
