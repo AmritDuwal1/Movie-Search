@@ -36,12 +36,9 @@ enum TMDBConfig {
         let plistBearer = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_BEARER_TOKEN") as? String)
         let plistKey = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_API_KEY") as? String)
 
-        let keychainBearer = normalizeSecret(TMDBCredentialStore.loadBearerToken())
-        let keychainKey = normalizeSecret(TMDBCredentialStore.loadAPIKey())
-
-        // Priority: env vars (Xcode), then Info.plist, then Keychain (in-app settings).
-        let bearer = [envBearer, plistBearer, keychainBearer].first { ($0?.isEmpty == false) } ?? nil
-        let key = [envKey, plistKey, keychainKey].first { ($0?.isEmpty == false) } ?? nil
+        // Priority: env vars (Xcode), then Info.plist (for App Store builds).
+        let bearer = [envBearer, plistBearer].first { ($0?.isEmpty == false) } ?? nil
+        let key = [envKey, plistKey].first { ($0?.isEmpty == false) } ?? nil
 
         if let bearer, bearer.components(separatedBy: ".").count >= 3 {
             return .bearerToken(bearer)

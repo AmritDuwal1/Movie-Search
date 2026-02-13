@@ -14,7 +14,7 @@ struct MovieSearchView: View {
     @StateObject private var viewModel = MovieSearchViewModel()
 
     @State private var showErrorAlert: Bool = false
-    @State private var showSettings: Bool = false
+    @State private var showAbout: Bool = false
 
     var body: some View {
         NavigationStack {
@@ -71,7 +71,7 @@ struct MovieSearchView: View {
                     ContentUnavailableView(
                         "TMDB Credentials Needed",
                         systemImage: "key.fill",
-                        description: Text("Open TMDB Settings to add a Bearer token or API key.")
+                        description: Text("This app needs a TMDB credential configured by the developer (via Xcode scheme env vars or Info.plist at build time).")
                     )
                 } else if !viewModel.isLoading && viewModel.movies.isEmpty && !viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     ContentUnavailableView("No Results", systemImage: "film", description: Text("Try a different title."))
@@ -86,11 +86,11 @@ struct MovieSearchView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        showSettings = true
+                        showAbout = true
                     } label: {
-                        Image(systemName: "gearshape")
+                        Image(systemName: "info.circle")
                     }
-                    .accessibilityLabel("TMDB Settings")
+                    .accessibilityLabel("About")
                 }
             }
             .searchable(text: Binding(
@@ -111,8 +111,8 @@ struct MovieSearchView: View {
                     await viewModel.loadMostRecentCachedSearch(modelContext: modelContext)
                 }
             }
-            .sheet(isPresented: $showSettings) {
-                TMDBSettingsView()
+            .sheet(isPresented: $showAbout) {
+                AboutView()
             }
         }
     }

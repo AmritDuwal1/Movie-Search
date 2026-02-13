@@ -27,7 +27,7 @@ enum TMDBClientError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .missingCredentials:
-            return "Missing TMDB credentials. Add TMDB_BEARER_TOKEN or TMDB_API_KEY to the scheme environment variables, or set them in TMDB Settings."
+            return "Missing TMDB credentials. Configure TMDB_BEARER_TOKEN or TMDB_API_KEY in the app's build settings (scheme env vars for Debug, Info.plist for Release)."
         case .invalidResponse:
             return "Invalid server response."
         case .httpStatus(let code, let message):
