@@ -78,6 +78,7 @@ struct TMDBClient {
         var components = URLComponents(url: TMDBConfig.apiBaseURL.appending(path: "movie/\(movieId)"), resolvingAgainstBaseURL: false)!
         components.queryItems = [
             languageQueryItem(),
+            URLQueryItem(name: "append_to_response", value: "credits,videos,external_ids"),
         ].compactMap { $0 } + authQueryItemsIfNeeded()
 
         var request = URLRequest(url: components.url!)

@@ -40,17 +40,31 @@ struct MovieDetailsView: View {
         viewModel.details?.posterPath ?? favoriteEntry?.posterPath
     }
 
+    private var imdbURL: URL? {
+        guard let imdbId = viewModel.details?.externalIds?.imdbId, !imdbId.isEmpty else { return nil }
+        return URL(string: "https://www.imdb.com/title/\(imdbId)/")
+    }
+
+    private var cast: [TMDBCastMember] {
+        viewModel.details?.credits?.cast ?? []
+    }
+
+    private var videos: [TMDBVideo] {
+        viewModel.details?.videos?.results ?? []
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if viewModel.usedOfflineCache {
+        List {
+            if viewModel.usedOfflineCache {
+                Section {
                     Text("Offline mode: showing cached details.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+            }
 
+            Section {
                 poster
-
                 Text(displayTitle)
                     .font(.title2.bold())
 
@@ -59,11 +73,62 @@ struct MovieDetailsView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+            }
 
+            if let details = viewModel.details {
+                Section("Rating") {
+                    HStack {
+                        Text("TMDB")
+                        Spacer()
+                        Text(String(format: "%.1f / 10", details.voteAverage ?? 0))
+                            .monospacedDigit()
+                    }
+                    if let count = details.voteCount, count > 0 {
+                        Text("\(count) votes")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Details") {
+                    if let runtime = details.runtime {
+                        LabeledContent("Runtime", value: "\(runtime) min")
+                    }
+                    if let genres = details.genres, !genres.isEmpty {
+                        LabeledContent("Genres", value: genres.map(\.name).joined(separator: ", "))
+                    }
+                    if let imdbURL {
+                        Link("Open in IMDb", destination: imdbURL)
+                    }
+                }
+
+                if !cast.isEmpty {
+                    Section("Top cast") {
+                        ForEach(Array(cast.sorted(by: { ($0.order ?? 9999) < ($1.order ?? 9999) }).prefix(8))) { member in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(member.name).font(.headline)
+                                if let character = member.character, !character.isEmpty {
+                                    Text(character).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        NavigationLink("See full cast") {
+                            CastView(cast: cast)
+                        }
+                    }
+                }
+
+                if !videos.isEmpty {
+                    Section("Trailers") {
+                        NavigationLink("Watch trailers") {
+                            TrailersView(videos: videos)
+                        }
+                    }
+                }
+            }
+            
+            Section("Overview") {
                 if let overview = displayOverview, !overview.isEmpty {
-                    Text("Overview")
-                        .font(.headline)
-                        .padding(.top, 4)
                     Text(overview)
                         .font(.body)
                 } else if viewModel.details != nil || favoriteEntry != nil {
@@ -71,8 +136,8 @@ struct MovieDetailsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding()
         }
+        .listStyle(.insetGrouped)
         .overlay {
             if viewModel.isLoading && viewModel.details == nil && favoriteEntry == nil {
                 ProgressView("Loading…")
@@ -125,6 +190,8 @@ struct MovieDetailsView: View {
         .frame(height: 320)
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 16))
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
     }
 
     private var placeholderPoster: some View {
