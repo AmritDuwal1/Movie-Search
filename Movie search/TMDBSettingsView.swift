@@ -51,6 +51,10 @@ struct TMDBSettingsView: View {
                     }
                 }
 
+                Section("Attribution") {
+                    AttributionView()
+                }
+
                 Section {
                     Button("Clear saved credentials", role: .destructive) {
                         TMDBCredentialStore.clearBearerToken()
