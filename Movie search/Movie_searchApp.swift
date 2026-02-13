@@ -34,6 +34,7 @@ struct Movie_searchApp: App {
             RecentSearchQuery.self,
             CachedSearchPage.self,
             CachedMovieDetails.self,
+            CachedMovieListPage.self,
             FavoriteMovie.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)

@@ -74,11 +74,35 @@ struct TMDBClient {
         return try await perform(request)
     }
 
+    func popularMovies(page: Int) async throws -> TMDBSearchResponse {
+        try await movieList(path: "movie/popular", page: page)
+    }
+
+    func topRatedMovies(page: Int) async throws -> TMDBSearchResponse {
+        try await movieList(path: "movie/top_rated", page: page)
+    }
+
+    func trendingMovies(timeWindow: TrendingTimeWindow = .day, page: Int) async throws -> TMDBSearchResponse {
+        try await movieList(path: "trending/movie/\(timeWindow.rawValue)", page: page)
+    }
+
     func movieDetails(movieId: Int) async throws -> TMDBMovieDetails {
         var components = URLComponents(url: TMDBConfig.apiBaseURL.appending(path: "movie/\(movieId)"), resolvingAgainstBaseURL: false)!
         components.queryItems = [
             languageQueryItem(),
             URLQueryItem(name: "append_to_response", value: "credits,videos,external_ids"),
+        ].compactMap { $0 } + authQueryItemsIfNeeded()
+
+        var request = URLRequest(url: components.url!)
+        applyAuthHeadersIfNeeded(&request)
+        return try await perform(request)
+    }
+
+    private func movieList(path: String, page: Int) async throws -> TMDBSearchResponse {
+        var components = URLComponents(url: TMDBConfig.apiBaseURL.appending(path: path), resolvingAgainstBaseURL: false)!
+        components.queryItems = [
+            URLQueryItem(name: "page", value: String(page)),
+            languageQueryItem(),
         ].compactMap { $0 } + authQueryItemsIfNeeded()
 
         var request = URLRequest(url: components.url!)

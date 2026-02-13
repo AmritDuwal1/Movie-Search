@@ -11,6 +11,11 @@ import SwiftData
 struct ContentView: View {
     var body: some View {
         TabView {
+            HomeView()
+                .tabItem {
+                    Label("Home", systemImage: "house.fill")
+                }
+
             MovieSearchView()
                 .tabItem {
                     Label("Search", systemImage: "magnifyingglass")
@@ -26,5 +31,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [RecentSearchQuery.self, CachedSearchPage.self, CachedMovieDetails.self, FavoriteMovie.self], inMemory: true)
+        .modelContainer(for: [RecentSearchQuery.self, CachedSearchPage.self, CachedMovieDetails.self, CachedMovieListPage.self, FavoriteMovie.self], inMemory: true)
 }

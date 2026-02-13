@@ -16,6 +16,12 @@ struct MovieSearchView: View {
     @State private var showErrorAlert: Bool = false
     @State private var showAbout: Bool = false
 
+    private let initialQuery: String?
+
+    init(initialQuery: String? = nil) {
+        self.initialQuery = initialQuery
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -107,7 +113,10 @@ struct MovieSearchView: View {
             }
             .task {
                 // Offline mode on launch: show last cached search if available.
-                if viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if let initialQuery, !initialQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    viewModel.query = initialQuery
+                    await viewModel.searchFirstPage(modelContext: modelContext)
+                } else if viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     await viewModel.loadMostRecentCachedSearch(modelContext: modelContext)
                 }
             }

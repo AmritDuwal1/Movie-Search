@@ -60,6 +60,28 @@ final class CachedMovieDetails {
     }
 }
 
+/// Cached curated movie lists like Trending/Popular/Top Rated for offline use.
+@Model
+final class CachedMovieListPage {
+    /// e.g. "trending_day", "popular", "top_rated"
+    var listKey: String
+    var page: Int
+    var totalPages: Int
+    var fetchedAt: Date
+
+    /// Encoded `TMDBSearchResponse` (same paging shape).
+    @Attribute(.externalStorage)
+    var payload: Data
+
+    init(listKey: String, page: Int, totalPages: Int, fetchedAt: Date = Date(), payload: Data) {
+        self.listKey = listKey
+        self.page = page
+        self.totalPages = totalPages
+        self.fetchedAt = fetchedAt
+        self.payload = payload
+    }
+}
+
 /// Local favorites list entry (offline-first).
 @Model
 final class FavoriteMovie {
