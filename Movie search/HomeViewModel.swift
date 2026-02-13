@@ -14,6 +14,7 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var trending: [TMDBMovieSummary] = []
     @Published private(set) var popular: [TMDBMovieSummary] = []
     @Published private(set) var topRated: [TMDBMovieSummary] = []
+    @Published private(set) var upcoming: [TMDBMovieSummary] = []
     @Published private(set) var isLoading: Bool = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var usedOfflineCache: Bool = false
@@ -34,15 +35,18 @@ final class HomeViewModel: ObservableObject {
             async let t = client.trendingMovies(page: 1)
             async let p = client.popularMovies(page: 1)
             async let r = client.topRatedMovies(page: 1)
+            async let u = client.upcomingMovies(page: 1)
 
-            let (tr, pop, top) = try await (t, p, r)
+            let (tr, pop, top, up) = try await (t, p, r, u)
             trending = tr.results
             popular = pop.results
             topRated = top.results
+            upcoming = up.results
 
             try cacheList(tr, listKey: MovieListType.trendingDay.cacheKey, modelContext: modelContext)
             try cacheList(pop, listKey: MovieListType.popular.cacheKey, modelContext: modelContext)
             try cacheList(top, listKey: MovieListType.topRated.cacheKey, modelContext: modelContext)
+            try cacheList(up, listKey: MovieListType.upcoming.cacheKey, modelContext: modelContext)
         } catch {
             // Offline fallback: attempt to load cached pages.
             let loadedTrending = await loadCachedList(
@@ -63,8 +67,14 @@ final class HomeViewModel: ObservableObject {
                 modelContext: modelContext,
                 assignTo: \.topRated
             )
+            let loadedUpcoming = await loadCachedList(
+                listKey: MovieListType.upcoming.cacheKey,
+                page: 1,
+                modelContext: modelContext,
+                assignTo: \.upcoming
+            )
 
-            let loadedAny = loadedTrending || loadedPopular || loadedTopRated
+            let loadedAny = loadedTrending || loadedPopular || loadedTopRated || loadedUpcoming
 
             usedOfflineCache = loadedAny
             if !loadedAny {

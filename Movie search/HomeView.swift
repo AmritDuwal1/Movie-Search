@@ -33,6 +33,7 @@ struct HomeView: View {
                     featuredRow(title: "Trending", movies: viewModel.trending, listType: .trendingDay)
                     posterRow(title: "Popular", movies: viewModel.popular, listType: .popular)
                     posterRow(title: "Top Rated", movies: viewModel.topRated, listType: .topRated)
+                    posterRow(title: "Coming Soon", movies: viewModel.upcoming, listType: .upcoming)
                 }
                 .padding(.vertical)
             }

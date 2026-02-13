@@ -15,6 +15,7 @@ struct MovieDetailsView: View {
     let movieId: Int
     @StateObject private var viewModel = MovieDetailsViewModel()
     @State private var showErrorAlert: Bool = false
+    @State private var selectedTrailer: TMDBVideo?
 
     private var favoriteEntry: FavoriteMovie? {
         favorites.first(where: { $0.movieId == movieId })
@@ -51,6 +52,13 @@ struct MovieDetailsView: View {
 
     private var videos: [TMDBVideo] {
         viewModel.details?.videos?.results ?? []
+    }
+
+    private var youtubeTrailers: [TMDBVideo] {
+        videos.filter {
+            $0.site.caseInsensitiveCompare("YouTube") == .orderedSame &&
+            $0.type.caseInsensitiveCompare("Trailer") == .orderedSame
+        }
     }
 
     var body: some View {
@@ -104,24 +112,56 @@ struct MovieDetailsView: View {
 
                 if !cast.isEmpty {
                     Section("Top cast") {
-                        ForEach(Array(cast.sorted(by: { ($0.order ?? 9999) < ($1.order ?? 9999) }).prefix(8))) { member in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(member.name).font(.headline)
-                                if let character = member.character, !character.isEmpty {
-                                    Text(character).font(.subheadline).foregroundStyle(.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 12) {
+                                ForEach(Array(cast.sorted(by: { ($0.order ?? 9999) < ($1.order ?? 9999) }).prefix(12))) { member in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        castProfileImage(for: member)
+                                            .frame(width: 92, height: 92)
+                                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                                        Text(member.name)
+                                            .font(.footnote.weight(.semibold))
+                                            .lineLimit(2)
+                                            .frame(width: 92, alignment: .leading)
+                                        if let character = member.character, !character.isEmpty {
+                                            Text(character)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                                .frame(width: 92, alignment: .leading)
+                                        }
+                                    }
                                 }
                             }
                         }
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                         NavigationLink("See full cast") {
                             CastView(cast: cast)
                         }
                     }
                 }
 
-                if !videos.isEmpty {
+                if !youtubeTrailers.isEmpty {
                     Section("Trailers") {
-                        NavigationLink("Watch trailers") {
-                            TrailersView(videos: videos)
+                        ForEach(youtubeTrailers.prefix(5)) { trailer in
+                            Button {
+                                selectedTrailer = trailer
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "play.circle.fill")
+                                        .foregroundStyle(.tint)
+                                        .font(.system(size: 22))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(trailer.name)
+                                            .font(.headline)
+                                            .lineLimit(2)
+                                        Text("YouTube")
+                                            .font(.footnote)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
                         }
                     }
                 }
@@ -166,6 +206,9 @@ struct MovieDetailsView: View {
         } message: {
             Text(viewModel.errorMessage ?? "Unknown error")
         }
+        .sheet(item: $selectedTrailer) { trailer in
+            SafariView(url: youtubeWatchURL(forKey: trailer.key))
+        }
     }
 
     @ViewBuilder
@@ -202,6 +245,35 @@ struct MovieDetailsView: View {
                     .font(.system(size: 40))
                     .foregroundStyle(.secondary)
             }
+    }
+
+    private func castProfileImage(for member: TMDBCastMember) -> some View {
+        let url = TMDBConfig.posterURL(path: member.profilePath, size: .w185)
+        return AsyncImage(url: url) { phase in
+            switch phase {
+            case .success(let image):
+                image.resizable().scaledToFill()
+            case .failure:
+                castPlaceholder
+            case .empty:
+                castPlaceholder.overlay(ProgressView().controlSize(.small))
+            @unknown default:
+                castPlaceholder
+            }
+        }
+    }
+
+    private var castPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .fill(.quaternary)
+            .overlay {
+                Image(systemName: "person.fill")
+                    .foregroundStyle(.secondary)
+            }
+    }
+
+    private func youtubeWatchURL(forKey key: String) -> URL {
+        URL(string: "https://www.youtube.com/watch?v=\(key)")!
     }
 
     private func toggleFavorite() {

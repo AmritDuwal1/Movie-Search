@@ -23,7 +23,9 @@ struct TrailersView: View {
                 ContentUnavailableView("No Trailers", systemImage: "play.rectangle", description: Text("No YouTube trailers were found for this movie."))
             } else {
                 ForEach(trailers) { video in
-                    Link(destination: youtubeURL(forKey: video.key)) {
+                    NavigationLink {
+                        YouTubePlayerView(videoKey: video.key, title: video.name)
+                    } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "play.circle.fill")
                                 .foregroundStyle(.tint)
@@ -43,10 +45,6 @@ struct TrailersView: View {
             }
         }
         .navigationTitle("Trailers")
-    }
-
-    private func youtubeURL(forKey key: String) -> URL {
-        URL(string: "https://www.youtube.com/watch?v=\(key)")!
     }
 }
 

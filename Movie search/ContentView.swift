@@ -16,11 +16,6 @@ struct ContentView: View {
                     Label("Home", systemImage: "house.fill")
                 }
 
-            MovieSearchView()
-                .tabItem {
-                    Label("Search", systemImage: "magnifyingglass")
-                }
-
             FavoritesView()
                 .tabItem {
                     Label("Favorites", systemImage: "heart.fill")
