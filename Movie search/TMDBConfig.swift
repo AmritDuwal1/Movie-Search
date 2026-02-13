@@ -19,10 +19,9 @@ enum TMDBConfig {
 
     static func posterURL(path: String?, size: ImageSize) -> URL? {
         guard let path, !path.isEmpty else { return nil }
-        // path is returned like "/abc123.jpg"
-        return imageBaseURL
-            .appending(path: size.rawValue)
-            .appending(path: path.hasPrefix("/") ? String(path.dropFirst()) : path)
+        // TMDB returns paths like "/abc123.jpg"
+        let cleaned = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        return URL(string: "https://image.tmdb.org/t/p/\(size.rawValue)/\(cleaned)")
     }
 
     /// Prefer setting these at runtime via scheme environment variables or Info.plist.

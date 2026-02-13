@@ -92,6 +92,8 @@ final class MovieListViewModel: ObservableObject {
             return try await client.popularMovies(page: page)
         case .topRated:
             return try await client.topRatedMovies(page: page)
+        case .upcoming:
+            return try await client.upcomingMovies(page: page)
         }
     }
 

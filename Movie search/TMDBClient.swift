@@ -82,6 +82,10 @@ struct TMDBClient {
         try await movieList(path: "movie/top_rated", page: page)
     }
 
+    func upcomingMovies(page: Int) async throws -> TMDBSearchResponse {
+        try await movieList(path: "movie/upcoming", page: page)
+    }
+
     func trendingMovies(timeWindow: TrendingTimeWindow = .day, page: Int) async throws -> TMDBSearchResponse {
         try await movieList(path: "trending/movie/\(timeWindow.rawValue)", page: page)
     }
