@@ -29,21 +29,26 @@ enum TMDBConfig {
     /// - `TMDB_API_KEY`: v3 API Key
     static func credentials() -> TMDBCredentials? {
         let env = ProcessInfo.processInfo.environment
-        let envBearer = normalizeSecret(env["TMDB_BEARER_TOKEN"])
-        let envKey = normalizeSecret(env["TMDB_API_KEY"])
-
-        let plistBearer = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_BEARER_TOKEN") as? String)
-        let plistKey = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_API_KEY") as? String)
-
-        // Priority: env vars (Xcode), then Info.plist (for App Store builds).
-        let bearer = [envBearer, plistBearer].first { ($0?.isEmpty == false) } ?? nil
-        let key = [envKey, plistKey].first { ($0?.isEmpty == false) } ?? nil
+//        let envBearer = normalizeSecret(env["TMDB_BEARER_TOKEN"])
+//        let envKey = normalizeSecret(env["TMDB_API_KEY"])
+        
+        let envBearer = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJjNGRjZGIyM2NiZjMyYjQ5NmI3Y2QzMzhiMmM0NzRhYSIsIm5iZiI6MTc3MDgwMjA5OS42MzkwMDAyLCJzdWIiOiI2OThjNGJiMzVhNDBjMWNhYWNkM2E3YjgiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.yj5OFbpoPngqO_d-lvkcYNs9rS5rTZ3Zogd1Q-qjpto"
+        
+        let envKey = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJjNGRjZGIyM2NiZjMyYjQ5NmI3Y2QzMzhiMmM0NzRhYSIsIm5iZiI6MTc3MDgwMjA5OS42MzkwMDAyLCJzdWIiOiI2OThjNGJiMzVhNDBjMWNhYWNkM2E3YjgiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.yj5OFbpoPngqO_d-lvkcYNs9rS5rTZ3Zogd1Q-qjpto"
+//
+//
+//        let plistBearer = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_BEARER_TOKEN") as? String)
+//        let plistKey = normalizeSecret(Bundle.main.object(forInfoDictionaryKey: "TMDB_API_KEY") as? String)
+//
+//        // Priority: env vars (Xcode), then Info.plist (for App Store builds).
+        let bearer = [envBearer].first { ($0?.isEmpty == false) } ?? nil
+        let key = [envKey].first { ($0?.isEmpty == false) } ?? nil
 
         if let bearer, bearer.components(separatedBy: ".").count >= 3 {
-            return .bearerToken(bearer)
+            return .bearerToken(envBearer)
         }
         if let key, isLikelyAPIKey(key) {
-            return .apiKey(key)
+            return .apiKey(envKey)
         }
         return nil
     }
