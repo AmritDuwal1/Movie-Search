@@ -177,16 +177,22 @@ struct MovieDetailsView: View {
                 }
             }
         }
+        #if os(iOS)
         .listStyle(.insetGrouped)
+        #else
+        .listStyle(.inset)
+        #endif
         .overlay {
             if viewModel.isLoading && viewModel.details == nil && favoriteEntry == nil {
                 ProgressView("Loading…")
             }
         }
         .navigationTitle("Details")
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        #endif
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     toggleFavorite()
                 } label: {

@@ -24,7 +24,7 @@ struct AboutView: View {
             }
             .navigationTitle("About")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
             }

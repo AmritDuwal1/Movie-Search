@@ -28,7 +28,7 @@ enum TMDBConfig {
     /// - `TMDB_BEARER_TOKEN`: v4 API Read Access Token
     /// - `TMDB_API_KEY`: v3 API Key
     static func credentials() -> TMDBCredentials? {
-        let env = ProcessInfo.processInfo.environment
+        _ = ProcessInfo.processInfo.environment
 //        let envBearer = normalizeSecret(env["TMDB_BEARER_TOKEN"])
 //        let envKey = normalizeSecret(env["TMDB_API_KEY"])
         

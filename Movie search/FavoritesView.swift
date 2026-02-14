@@ -45,9 +45,9 @@ struct FavoritesView: View {
             }
             .toolbar {
                 if !favorites.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        EditButton()
-                    }
+                    #if os(iOS)
+                    ToolbarItem(placement: .primaryAction) { EditButton() }
+                    #endif
                 }
             }
         }

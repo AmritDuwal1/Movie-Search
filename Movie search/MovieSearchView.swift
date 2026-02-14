@@ -90,7 +90,7 @@ struct MovieSearchView: View {
                 MovieDetailsView(movieId: movieId)
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .primaryAction) {
                     Button {
                         showAbout = true
                     } label: {

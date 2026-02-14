@@ -1,0 +1,7 @@
+App Store Privacy (copy/paste)
+
+Data collected: None
+Data linked to the user: None
+Data used for tracking: None
+Third‑party services/content: TMDB (movie data), YouTube (trailers in in‑app browser)
+
